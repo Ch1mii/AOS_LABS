@@ -107,3 +107,23 @@ fprintf('Вычислительная сложность (вещественны
 fprintf('  OFDM (1 ОБПФ):                %d (1.00x) -> O(N log2 N)\n', M_ofdm);
 fprintf('  FBMC-OQAM (PPN-FBMC):         %d (%.2fx) -> O(N (log2 N + K))\n', M_fbmc_ppn, M_fbmc_ppn / M_ofdm);
 fprintf('  FBMC-OQAM (FS-FBMC):          %d (%.2fx) -> O(K N log2(KN))\n', M_fbmc_fs, M_fbmc_fs / M_ofdm);
+
+%% Гистограмма вычислительной сложности
+figure('Color', 'w', 'Name', 'Сравнение вычислительной сложности OFDM и FBMC-OQAM');
+comp_vals = [M_ofdm, M_fbmc_ppn, M_fbmc_fs];
+comp_labels = {'OFDM', 'FBMC-OQAM (PPN)', 'FBMC-OQAM (FS)'};
+b = bar(comp_vals, 0.55);
+b.FaceColor = 'flat';
+b.CData = [0 0.447 0.741; 0.85 0.325 0.098; 0.929 0.694 0.125];
+ax_comp = gca;
+ax_comp.YAxis.Exponent = 0;
+set(ax_comp, 'XTick', 1:3, 'XTickLabel', comp_labels, 'Color', 'w', 'FontSize', 10);
+grid on; box on;
+ylim([0, max(comp_vals) * 1.18]);
+ylabel('Число вещественных умножений на символ');
+title(sprintf('Сравнение вычислительной сложности (N_{fft} = %d, K = %d)', Nfft, K));
+for idx_b = 1:length(comp_vals)
+    text(idx_b, comp_vals(idx_b) + max(comp_vals) * 0.03, ...
+        sprintf('%d (%.2fx)', comp_vals(idx_b), comp_vals(idx_b) / M_ofdm), ...
+        'HorizontalAlignment', 'center', 'FontSize', 10, 'FontWeight', 'bold');
+end
