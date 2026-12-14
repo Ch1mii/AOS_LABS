@@ -1,8 +1,8 @@
 clc; clear; close all;
 %% 1. Конфигурация параметров
 cfg = struct('N', 512, 'G', 106, 'L', 300, 'K', [2 3 4], 'kB', 4, 'M', 16, ...
-    'cp', 64, 'nSymPsd', 200, 'nSymBer', 100, 'nFrames', 40, ...
-    'ebNo', 0:13, 'psdWin', 1024, 'psdNfft', 4096);
+    'cp', 64, 'nSymPsd', 200, 'nSymBer', 100, 'nFrames', 50, ...
+    'ebNo', 0:14, 'psdNfft', 4096);
 rng(42);
 
 nFbmcB = cfg.kB * cfg.L / 2;
@@ -30,7 +30,7 @@ title('Частотная характеристика фильтра-прото
 
 %% 3. Исследование 2: СПМ сигналов OFDM и FBMC-OQAM
 bandHalf = cfg.L / (2 * cfg.N);
-[psdO, fP] = calcPsd(ofdmMod(randi([0 1], nOfdmB, cfg.nSymPsd/2), cfg), cfg.psdWin, cfg.psdNfft, bandHalf);
+[psdO, fP] = calcPsd(ofdmMod(randi([0 1], nOfdmB, cfg.nSymPsd/2), cfg), cfg.psdNfft, bandHalf);
 oobMask = abs(fP) >= (bandHalf + 0.05);
 oobO = mean(psdO(oobMask));
 
@@ -38,14 +38,14 @@ psdF = zeros(numel(fP), nK); oobF = zeros(1, nK);
 for k = 1:nK
     K = cfg.K(k); KF = K * cfg.N;
     txF = fbmcMod(randi([0 1], nFbmcB, cfg.nSymPsd), cfg, K);
-    [psdF(:, k), ~] = calcPsd(txF(KF+1 : end-KF), cfg.psdWin, cfg.psdNfft, bandHalf);
+    [psdF(:, k), ~] = calcPsd(txF(KF+1 : end-KF), cfg.psdNfft, bandHalf);
     oobF(k) = mean(psdF(oobMask, k));
 end
 
 figure('Name', 'СПМ: OFDM и FBMC-OQAM', 'NumberTitle', 'off');
 plot(fP, psdO, 'Color', '#7E2F8E', 'LineWidth', 1.3); hold on;
 for k = 1:nK, plot(fP, psdF(:, k), 'Color', cols{k}, 'LineWidth', 1.5); end
-grid on; xlim([-0.5 0.5]); ylim([-120 5]);
+grid on; xlim([-0.5 0.5]); ylim([-80 5]);
 xlabel('Нормированная частота f / Fs'); ylabel('Нормированная СПМ, дБ');
 title('Спектральная плотность мощности OFDM и FBMC-OQAM');
 legend([{'OFDM'}, arrayfun(@(k) sprintf('FBMC-OQAM (K = %d)', k), cfg.K, 'UniformOutput', false)], ...
@@ -144,8 +144,8 @@ function rx = addAwgn(sig, ebNoDb, M, N)
     rx = sig + sqrt(N0 / 2) * (randn(size(sig)) + 1j * randn(size(sig)));
 end
 
-function [psdDb, f] = calcPsd(sig, wLen, nfft, bandHalf)
-    [pxx, f] = pwelch(sig, blackmanharris(wLen), wLen/2, nfft, 1, 'centered');
+function [psdDb, f] = calcPsd(sig, nfft, bandHalf)
+    [pxx, f] = pwelch(sig, [], [], nfft, 1, 'centered');
     raw   = 10 * log10(pxx + 1e-18);
     psdDb = raw - median(raw(abs(f) <= 0.8 * bandHalf));
 end
